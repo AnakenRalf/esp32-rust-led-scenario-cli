@@ -53,7 +53,6 @@ impl ScenarioManager {
     }
 }
 
-/// Executor сценариeв — поддерживает отмену через канал.
 pub struct ScenarioExecutor {
     manager: ScenarioManager,
     cancel_tx: Arc<Mutex<Option<watch::Sender<bool>>>>,
@@ -64,14 +63,13 @@ impl ScenarioExecutor {
         Self { manager, cancel_tx: Arc::new(Mutex::new(None)) }
     }
 
-    /// Выполняет сценарий (async).
     pub async fn execute_scenario(&self, name: &str, serial: &mut SerialController) -> Result<(), String> {
         let scenario = self.manager.get(name)
-            .ok_or_else(|| format!("Сценарий '{}' не найден", name))?;
+            .ok_or_else(|| format!("Scenary '{}' not found", name))?;
 
-        info!("🎭 Запуск сценария: {} — {}", scenario.name, scenario.description);
+        info!("Running scenario: {} — {}", scenario.name, scenario.description);
 
-        // канал отмены
+        
         let (tx, rx) = watch::channel(false);
         {
             let mut guard = self.cancel_tx.lock().await;
@@ -79,18 +77,18 @@ impl ScenarioExecutor {
         }
 
         for (i, command) in scenario.commands.iter().enumerate() {
-            // Проверяем отмену
+            
             if *rx.borrow() {
-                warn!("Сценарий '{}' отменён", scenario.name);
+                warn!("Scenary '{}' canceled", scenario.name);
                 return Err("Cancelled".into());
             }
 
-            info!("➡️  Шаг {}/{}: Комната {} -> {}",
+            info!("Step {}/{}: Room {} -> {}",
                 i + 1, scenario.commands.len(), command.room, command.action);
 
             let cmd_string = command_to_string(&command.room, &command.action);
             if let Err(e) = serial.send_command(&cmd_string).await {
-                return Err(format!("Ошибка отправки команды: {}", e));
+                return Err(format!("Error sending command: {}", e));
             }
 
             if let Some(delay) = command.delay_after {
@@ -100,9 +98,9 @@ impl ScenarioExecutor {
             }
         }
 
-        info!("✅ Сценарий '{}' завершен", scenario.name);
+        info!("Scenary '{}' finished", scenario.name);
 
-        // clear cancellation sender
+        
         {
             let mut g = self.cancel_tx.lock().await;
             *g = None;
@@ -121,7 +119,7 @@ impl ScenarioExecutor {
     }
 }
 
-/// небольшой helper для одиночной команды
+
 pub fn command_to_string(room: &str, action: &str) -> String {
     let room_code = match room {
         "1" => "1",

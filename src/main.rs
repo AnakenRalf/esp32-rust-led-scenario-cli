@@ -35,7 +35,7 @@ async fn main() -> anyhow::Result<()> {
     if let Some(dir) = config_dir {
         if dir.exists() {
             if let Err(e) = manager.load_custom_from_dir(&dir) {
-                tracing::warn!("Не удалось загрузить пользовательские сценарии из {:?}: {}", dir, e);
+                tracing::warn!("Cant load custom scenarios from {:?}: {}", dir, e);
             }
         }
     }
@@ -62,7 +62,7 @@ async fn main() -> anyhow::Result<()> {
 
         Some(("scenario", sub)) => match sub.subcommand() {
             Some(("list", _)) => {
-                println!("Доступные сценарии:");
+                println!("Available scenarios:");
                 manager.list_all().iter().for_each(|s| {
                     println!(" • {} — {}", s.name, s.description);
                 });
@@ -71,7 +71,7 @@ async fn main() -> anyhow::Result<()> {
                 let name = run_sub.get_one::<String>("name").unwrap();
                 let exec = ScenarioExecutor::new(manager.clone());
                 if let Err(e) = exec.execute_scenario(name, &mut serial).await {
-                    error!("Ошибка выполнения сценария: {}", e);
+                    error!("Error running scenario: {}", e);
                 }
             }
             Some(("create", create_sub)) => {
@@ -80,7 +80,7 @@ async fn main() -> anyhow::Result<()> {
                 match utils::load_scenario_from_file(path) {
                     Ok(s) => {
                         manager.add_custom(s.clone());
-                        println!("Сценарий '{}' добавлен.", s.name);
+                        println!("Scenario '{}' added.", s.name);
                         // опционально: сохранить в ~/.esp32_scenarios
                         if let Some(mut dir) = dirs::home_dir() {
                             dir.push(".esp32_scenarios");
@@ -88,24 +88,24 @@ async fn main() -> anyhow::Result<()> {
                             let mut save_path = dir;
                             save_path.push(format!("{}.yaml", s.name));
                             if let Err(e) = serde_yaml::to_writer(std::fs::File::create(&save_path)?, &s) {
-                                tracing::warn!("Не удалось сохранить сценарий в {:?}: {}", save_path, e);
+                                tracing::warn!("Cant save scenario {:?}: {}", save_path, e);
                             } else {
-                                println!("Сохранено в {:?}", save_path);
+                                println!("Saved to {:?}", save_path);
                             }
                         }
                     }
-                    Err(e) => println!("Ошибка загрузки сценария: {}", e),
+                    Err(e) => println!("Error loading scenario: {}", e),
                 }
             }
             Some(("preview", psub)) => {
                 let name = psub.get_one::<String>("name").unwrap();
                 if let Some(s) = manager.get(&name) {
-                    println!("Preview сценария '{}':", s.name);
+                    println!("Preview scenary '{}':", s.name);
                     for (i, c) in s.commands.iter().enumerate() {
                         println!("  {}. room={} action={} delay_after={:?}", i + 1, c.room, c.action, c.delay_after);
                     }
                 } else {
-                    println!("Сценарий '{}' не найден", name);
+                    println!("Scenary '{}' not found", name);
                 }
             }
             _ => {
@@ -114,10 +114,8 @@ async fn main() -> anyhow::Result<()> {
         },
 
         Some(("schedule", sub)) => match sub.subcommand() {
-            Some(("start", _)) => {
-                // Запускаем планировщик в отдельной задаче
-                let mut scheduler = ScenarioScheduler::new();
-                // автозагрузка schedule.yaml если есть
+            Some(("start", _)) => {                
+                let mut scheduler = ScenarioScheduler::new();                
                 if let Ok(mut path) = std::env::current_dir() {
                     path.push("schedule.yaml");
                     if path.exists() {
@@ -129,16 +127,15 @@ async fn main() -> anyhow::Result<()> {
                     }
                 }
 
-                let exec = ScenarioExecutor::new(manager.clone());
-                // Блокируем main, запуская start (она внутри имеет бесконечный цикл)
+                let exec = ScenarioExecutor::new(manager.clone());                
                 scheduler.start_scheduler(exec, &mut serial).await;
             }
             Some(("add", add_sub)) => {
                 let config_file = add_sub.get_one::<String>("config_file").unwrap();
                 let path = Path::new(config_file);
                 let tasks: Vec<ScheduledTask> = serde_yaml::from_reader(std::fs::File::open(path)?)?;
-                println!("Добавлено {} задач(и) в планировщик (в памяти).", tasks.len());
-                // Для простоты: сохраняем в рабочую область file schedule.yaml (append)
+                println!("Add {} task to memory schedule.", tasks.len());
+                
                 let mut schedule_file = std::fs::OpenOptions::new()
                     .create(true)
                     .append(true)
@@ -148,7 +145,7 @@ async fn main() -> anyhow::Result<()> {
                 }
             }
             Some(("list", _)) => {
-                println!("Чтобы увидеть список задач, положи schedule.yaml в рабочую директорию и используй schedule start (в этом демо).");
+                println!("See all tasks place schedule.yaml in working dir.");
             }
             _ => {
                 println!("Unknown schedule command");
