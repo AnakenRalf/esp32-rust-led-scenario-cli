@@ -1,0 +1,19 @@
+name: "party"
+description: "Patry light switching"
+delay_between_commands: 200
+commands:
+  - room: "1"
+    action: "on"
+    delay_after: 100
+  - room: "1"
+    action: "off"
+    delay_after: 100
+  - room: "2"
+    action: "on"
+    delay_after: 100
+  - room: "2"
+    action: "off"
+    delay_after: 100
+  - room: "3"
+    action: "on"
+    delay_after: 500

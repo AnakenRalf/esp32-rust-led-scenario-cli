@@ -1,0 +1,19 @@
+- name: "morning-wakeup"
+  schedule: "0 7 * * *"
+  scenario: "morning"
+  enabled: true
+
+- name: "evening-mode"
+  schedule: "0 22 * * *"
+  scenario: "evening"
+  enabled: true
+
+- name: "night-mode"
+  schedule: "0 23 * * *"
+  scenario: "night"
+  enabled: true
+
+- name: "day-mode"
+  schedule: "0 6 * * *"
+  scenario: "day"
+  enabled: true
